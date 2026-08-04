@@ -140,12 +140,16 @@ async def predict_from_handwriting(
         prediction = "Parkinson's Detected" if prob > 0.5 else "Healthy"
         risk_level = "High" if prob > 0.75 else "Moderate" if prob > 0.40 else "Low"
 
-        # Generate GradCAM Heatmap
-        gradcam_results = explainer.get_gradcam_overlay(
-            image_path=temp_path,
-            output_dir="./outputs",
-            model_weights_path="./models/handwriting_dl_cnn_v1.pth",
-        )
+        # Generate GradCAM Heatmap (non-fatal — falls back to None if weights missing)
+        gradcam_results = None
+        try:
+            gradcam_results = explainer.get_gradcam_overlay(
+                image_path=temp_path,
+                output_dir="./outputs",
+                model_weights_path="./models/handwriting_dl_cnn_v1.pth",
+            )
+        except Exception as gradcam_err:
+            logger.warning(f"GradCAM skipped (non-fatal): {gradcam_err}")
 
         elapsed = (time.time() - start) * 1000
 
@@ -240,11 +244,16 @@ async def predict_multi_modal(
         d_prob = float(d_model.predict_proba(d_arr)[0][1])
         d_pred = "Parkinson's Detected" if d_prob > 0.5 else "Healthy"
 
-        gradcam_res = explainer.get_gradcam_overlay(
-            image_path=d_temp_path,
-            output_dir="./outputs",
-            model_weights_path="./models/handwriting_dl_cnn_v1.pth",
-        )
+        # Generate GradCAM for fusion (non-fatal)
+        gradcam_res = None
+        try:
+            gradcam_res = explainer.get_gradcam_overlay(
+                image_path=d_temp_path,
+                output_dir="./outputs",
+                model_weights_path="./models/handwriting_dl_cnn_v1.pth",
+            )
+        except Exception as gradcam_err:
+            logger.warning(f"Fusion GradCAM skipped (non-fatal): {gradcam_err}")
 
         hand_res = {
             "prediction": d_pred,
