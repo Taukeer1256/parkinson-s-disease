@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     CACHE_TTL_SECONDS: int = 300
 
     # ── CORS ───────────────────────────────────────────────
-    ALLOWED_ORIGINS: Any = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    ALLOWED_ORIGINS: Any = ["*"]
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod

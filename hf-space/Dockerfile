@@ -1,6 +1,6 @@
 # ─────────────────────────────────────────────────────────────
-# Parkinson's AI Backend — Dockerfile
-# Python 3.11 slim — production optimized
+# Parkinson's AI Backend — Dockerfile for Hugging Face Space
+# Python 3.11 slim — production optimized (Port 7860)
 # ─────────────────────────────────────────────────────────────
 
 FROM python:3.11-slim AS base
@@ -40,9 +40,9 @@ RUN adduser --disabled-password --gecos '' appuser && \
     chown -R appuser:appuser /app
 USER appuser
 
-EXPOSE 8000
+EXPOSE 7860
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD curl -f http://localhost:8000/health || exit 1
+  CMD curl -f http://localhost:7860/health || exit 1
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-7860} --workers 2"]
