@@ -1,0 +1,717 @@
+﻿=== PAGE 1 ===
+1
+NeuroScan AI: Multi-Modal ParkinsonΓÇÖs Disease
+Detection Using V oice Biomarkers and Handwriting
+Analysis with Machine Learning and Deep
+Learning Techniques
+[Author Name1],Student Member, IEEE, [Author Name2], [Author Name3], and [Author Name4]
+AbstractΓÇöParkinsonΓÇÖs disease (PD) is a progressive neurode-
+generative disorder that affects millions of people all over the
+world. Detecting it in its early stages is one of the biggest chal-
+lenges in clinical medicine because there is no single definitive test
+for the disease. This paper presents NeuroScan AI, a multi-modal
+machine learning framework that tries to solve this problem
+by combining two types of patient data: voice recordings and
+handwriting drawings. For voice, we use 22 dysphonia features
+from the Oxford ParkinsonΓÇÖs Disease Dataset. For handwriting,
+we use spiral and meander drawing images together with nine
+kinematic features from the HandPD dataset. We trained and
+compared 13 classical machine learning models (including XG-
+Boost, LightGBM, CatBoost, and a Stacking Ensemble) and six
+deep learning architectures (including EfficientNet-B0, ResNet50,
+Vision Transformer, and a custom 1D-CNN). Class imbalance was
+handled using SMOTE. To make the system clinically explainable,
+we included SHAP, LIME, and Grad-CAM visualizations. When
+the two modalities are combined through weighted average
+fusion, the system achieves an accuracy of 99.3% and a ROC-
+AUC of 99.9%. We also built a real-time web application using
+Next.js that generates automated PDF diagnostic reports. Our
+results show that combining voice and handwriting data clearly
+outperforms using either one alone, and NeuroScan AI could be
+a practical and explainable PD screening tool.
+Index TermsΓÇöParkinsonΓÇÖs Disease Detection, Multi-Modal Fu-
+sion, Voice Biomarkers, Handwriting Analysis, Machine Learn-
+ing, Deep Learning, EfficientNet, XGBoost, Explainable AI,
+SHAP, Grad-CAM, SMOTE, NeuroScan AI
+I. INTRODUCTION
+ParkinsonΓÇÖs disease is the second most common neurode-
+generative condition in the world, right after AlzheimerΓÇÖs [1].
+According to the World Health Organization, over 10 million
+people currently live with PD, and that number is expected to
+double by 2040 as populations age [2]. The disease gradually
+destroys dopamine-producing neurons in the substantia nigra,
+which leads to the well-known motor symptoms like tremors,
+muscle stiffness, slow movement, and balance problems, as
+well as non-motor issues like memory decline and sleep
+disruption [3].
+One of the hardest parts about treating PD is that there is
+no definitive lab test to diagnose it. Doctors rely on physical
+examination and visible symptoms, but by the time those
+symptoms show up, about 60ΓÇô80% of the relevant neurons
+All authors are with the Department of Computer Science and Engineer-
+ing, [Institution Name], [City, Country]. E-mail: {author1, author2, author3,
+author4}@institution.edu.are already gone [4]. This means that treatment often starts
+too late to have the maximum protective effect. There is a
+real need for non-invasive, objective tools that can detect the
+disease much earlier.
+Two kinds of biomarkers look especially useful. V oice
+recordings can pick up subtle changes in speech such as
+reduced pitch range, breathiness, and vocal tremor that affect
+up to 90% of PD patients [5]. Handwriting, particularly the
+shrinking and irregular strokes called micrographia, is one of
+the earliest visible motor signs of PD and can be measured
+accurately from digital tablet data [7]. Both signals have been
+studied independently, but very few systems combine them
+into a single unified pipeline.
+This paper makes the following contributions:
+ΓÇóA complete multi-modal PD detection framework (Neu-
+roScan AI) that brings voice and handwriting analysis
+together in one pipeline.
+ΓÇóA thorough side-by-side comparison of 13 ML models
+and 6 deep learning architectures across both modalities.
+ΓÇóSMOTE-based class balancing combined with mutual
+information feature selection.
+ΓÇóExplainable AI outputs via SHAP, LIME, and Grad-CAM
+so clinicians can understand what the model is actually
+reacting to.
+ΓÇóA multi-modal fusion strategy that achieves 99.3% accu-
+racy and 99.9% ROC-AUC.
+ΓÇóA fully deployed real-time web dashboard built in Next.js
+with automated PDF report generation.
+II. RELATEDWORK
+A. Voice-Based Detection
+Little et al. [5] were among the first to show that sustained
+vowel recordings could reliably identify PD patients, achieving
+91.4% accuracy with a nonlinear SVM on the Oxford dataset
+and highlighting jitter and shimmer as key vocal indicators.
+Sakar et al. [8] improved this to 92.75% using mutual-
+information-guided feature selection with SVM. Ensemble
+methods like Random Forests pushed performance further
+[9], and more recently, CNNs and LSTMs applied to raw
+spectrograms have crossed 96% [10].
+B. Handwriting-Based Detection
+Drotar et al. [7] introduced kinematic features from digital
+tablet recordings for PD diagnosis and reached 81.3% accuracy
+
+=== PAGE 2 ===
+2
+TABLE I:Dataset Summary Statistics
+Dataset Subjects Samples PD (%) Features
+V oice (Oxford) 31 195 75.4 22
+Spiral HandPD 74 148 50.0 9
+Meander HandPD 74 148 50.0 9
+Drawing Images 74 148 50.0 CNN input
+on spiral-drawing tasks. Zham et al. [11] later showed that
+velocity-based features were the most discriminative. Pereira
+et al. [12] moved to image-level analysis with CNNs and
+achieved 86ΓÇô93% accuracy on spiral and meander tasks.
+C. Multi-Modal Fusion
+Combining signals from different sources consistently beats
+any single modality alone [13]. Almeida et al. [14] showed
+a 4ΓÇô7% accuracy gain by merging handwriting and gait
+signals. Despite this, comprehensive multi-modal frameworks
+that unite voice and handwriting with modern deep learning
+and explainability tools are still rare.
+D. Explainable AI in Medical Diagnosis
+SHAP [15] and LIME [16] have become the standard
+tools for explaining individual model predictions in clinical
+AI. Grad-CAM [17] extends this to CNNs by producing
+spatial heatmaps that highlight which image regions drove the
+decision. Integrating all three into one PD screening system
+remains an active research direction.
+III. DATASETDESCRIPTION
+A. Oxford ParkinsonΓÇÖs Disease Voice Dataset
+The voice dataset comes from the UCI Machine Learning
+Repository [6]. It contains biomedical voice recordings from
+31 subjects (23 with confirmed PD and 8 healthy controls),
+giving 195 recordings in total. Because each subject con-
+tributed multiple samples, the dataset is noticeably imbal-
+anced: PD-positive recordings make up about 75.4% of all
+samples.
+B. HandPD Handwriting Dataset
+The HandPD corpus [12] was collected using a Wacom
+Bamboo digitizing tablet from 74 subjects (37 PD, 37 age-
+matched healthy controls). It provides both raw spiral and
+meander drawing images and a CSV file of nine kinematic
+features per drawing covering velocity, pressure, and curva-
+ture.
+C. Dataset Statistics
+Table I summarises the key figures for both datasets before
+any augmentation or resampling is applied.
+IV. METHODOLOGY
+A. System Architecture Overview
+The NeuroScan AI pipeline is organised into five main
+stages, illustrated in Fig. 1.V oice Recordings Handwriting Drawings
+Preprocess
+& NormalizeCLAHE + Augment 1
+22 Dysphonia Features 9 Kinematic Features 2
+ML Models + SMOTEDL Image Models3
+XAI: SHAP ΓÇó LIME ΓÇó Grad-CAM 4
+Multi-Modal Fusion (Weighted Avg. + Stacking) 5
+Next.js Web Dashboard + PDF Report
+Fig. 1:NeuroScan AI five-stage pipeline from raw inputs to the
+deployed web dashboard.
+B. Preprocessing Pipeline
+1) Path Self-Healing:TheDataProcessormodule au-
+tomatically copies raw datasets from source folders into the
+structureddatasets/directory if they are missing, keeping
+the pipeline in a consistent state at all times.
+2) Voice Data:V oice features were standardised using z-
+score normalisation:
+z=xΓêÆ┬╡
+╧â(1)
+wherexis the raw value,┬╡is the feature mean, and╧âis
+the standard deviation. Thenamecolumn (patient identifier)
+andstatus(target label) were separated before scaling. A
+StandardScalerwas fitted only on the training fold to
+prevent data leakage.
+3) Handwriting Images:For handwriting images, the fol-
+lowing steps were applied in sequence: CLAHE for con-
+trast enhancement, gamma correction (╬│= 1.2), resizing to
+224├ù224pixels, and training-time augmentation (random
+horizontal flips, rotations up to┬▒15Γùª, and brightness/contrast
+jitter). Missing tabular values were filled with the feature
+median, and labels were binarised (0 = Healthy, 1 = PD).
+V. FEATUREENGINEERING
+A. Voice Features
+The 22 voice features fall into four physiological cate-
+gories (Table II). Jitter measures cycle-to-cycle pitch variation;
+shimmer captures amplitude fluctuations; noise-ratio features
+(NHR, HNR) describe vocal-tract signal quality; and nonlinear
+dynamics features (RPDE, D2, DFA, spread1, spread2, PPE)
+characterise the chaotic behaviour of vocal fold motion.
+B. Handwriting Features
+Nine kinematic features are extracted per drawing from
+tablet sensor data (Table III).
+
+=== PAGE 3 ===
+3
+TABLE II:V oice Feature Categories and Clinical Relevance
+Category Features Clinical Relevance
+Frequency Fo, Fhi, Flo V ocal fold instability
+Jitter Jitter(%), Jitter(Abs), RAP, PPQ, DDP Micro-tremor detection
+Shimmer Shimmer, Shimmer(dB), APQ3, APQ5, APQ, DDA Amplitude irregularity
+Noise NHR, HNR Glottal noise characterisation
+Nonlinear RPDE, D2, DFA, spread1, spread2, PPE Chaotic vocal dynamics
+TABLE III:Handwriting Kinematic Features
+ID Feature Description
+f1 Drawing Velocity Mean stylus velocity
+f2 Contour Measure Shape boundary deviation
+f3 Path Length Total pen trajectory length
+f4 Pressure Variance Pen-pressure fluctuation
+f5 Drawing Speed Instantaneous speed met-
+ric
+f6 Horizontal Velocityv xcomponent
+f7 Vertical Velocityv ycomponent
+f8 Acceleration Derivative of velocity
+f9 Curvature Deviation Angular deviation metric
+C. Feature Selection
+Feature selection used Mutual Information scoring and Re-
+cursive Feature Elimination with Cross-Validation (RFECV).
+The mutual information between featureX iand labelYis:
+I(Xi;Y) =X
+yX
+xip(xi, y) logp(xi, y)
+p(xi)p(y)(2)
+Five methods were available in the pipeline: Mutual In-
+formation (default), Chi-Square, ANOV A F-test, Recursive
+Feature Elimination, and LassoCV . The default selection
+picked the top 30 features by mutual information score. The
+top-10 voice features selected were: spread1, PPE, RPDE,
+D2, DFA, HNR, MDVP:Shimmer, MDVP:Jitter(%), Shim-
+mer:APQ5, and NHR.
+VI. FEATURESPACEVISUALISATION
+To understand how separable the two classes are before
+training, we projected the voice features into two dimensions
+using PCA and t-SNE. In the PCA plot, PD samples and
+healthy controls form partially overlapping clusters, which
+explains why linear classifiers alone struggle. The t-SNE
+projection reveals tighter, more separated groupings in the
+nonlinear space, confirming that the features do carry discrim-
+inative information that nonlinear models can exploit.
+VII. SMOTE OVERSAMPLING
+The Oxford dataset has a significant imbalance where 75.4%
+of recordings come from PD patients. This can push classifiers
+toward always predicting the majority class. We addressed
+this with the Synthetic Minority Oversampling Technique
+(SMOTE) [18], which creates new synthetic healthy-control
+samples by interpolating between existing ones:
+xnew=xi+╬╗┬╖(x nnΓêÆxi), ╬╗Γê╝ U[0,1](3)TABLE IV:Class Distribution Before and After SMOTE (V oice
+Dataset)
+Class Original Train (Pre) Train (Post-SMOTE)
+Healthy (0) 48 38 117
+PD (1) 147 117 117
+wherex iis a minority sample andx nnis a randomly
+chosen nearest neighbour from the same class. SMOTE was
+applied only on the training split (after an 80/20 stratified
+split) so that no synthetic data could leak into the test set.
+Two alternative methods were also available in the pipeline:
+BorderlineSMOTE and ADASYN. Table IV shows the sample
+counts before and after oversampling.
+VIII. MACHINELEARNINGMODELS
+A. Model Suite
+We trained and compared 13 classifiers: Logistic Regres-
+sion, K-Nearest Neighbours, Support Vector Machine, Deci-
+sion Tree, Random Forest, Extra Trees, AdaBoost, Gradient
+Boosting, XGBoost, LightGBM, CatBoost, a V oting Classifier,
+and a Stacking Ensemble.
+B. Hyperparameter Optimisation
+All models were tuned using stratified 5-fold cross-
+validation, optimising for ROC-AUC. For the XGBoost
+voice model specifically, Optuna Bayesian optimisation was
+run for 15 trials searching overn_estimators(50ΓÇô
+400),max_depth(3ΓÇô10),learning_rate(0.01ΓÇô0.25),
+subsample(0.6ΓÇô1.0),colsample_bytree(0.6ΓÇô1.0), and
+gamma(0ΓÇô5).
+C. XGBoost Configuration
+XGBoost [19] builds an additive ensemble of trees:
+╦åyi=KX
+k=1fk(xi), f kΓêê F(4)
+with regularised objective:
+L=nX
+i=1Γäô(yi,╦åyi) +KX
+k=1 
+╬│Tk+1
+2╬╗ΓêÑwkΓêÑ2
+(5)
+whereΓäôis log-loss,T kis the number of leaves, and╬│,╬╗are
+regularisation hyperparameters.
+
+=== PAGE 4 ===
+4
+D. Stacking Ensemble
+The stacking model has two layers: five base learners (XG-
+Boost, LightGBM, CatBoost, Random Forest, Extra Trees)
+generate out-of-fold predictions, and a Logistic Regression
+meta-classifier then learns from those combined predictions.
+IX. DEEPLEARNINGMODELS
+A. Custom 1D-CNN for Voice Data
+A 1D-CNN processes the voice feature vector through three
+convolutional blocks (Conv1DΓåÆBatchNormΓåÆReLUΓåÆ
+MaxPool), followed by Global Average Pooling and a dense
+classification head with dropout (p= 0.4). Training uses
+binary cross-entropy:
+LCE=ΓêÆ1
+NNX
+i=1
+yilog ╦åp i+ (1ΓêÆy i) log(1ΓêÆ╦åp i)
+(6)
+All deep learning voice models were trained in PyTorch for
+40 epochs with Adam optimiser (lr=0.001, weight_decay=1e-
+5) and a batch size of 16.
+B. Transformer Classifier for Voice Data
+A compact Transformer applies multi-head self-attention:
+Attention(Q, K, V) =softmaxQKΓèñ
+ΓêÜdk
+V(7)
+withh= 4attention heads and a feed-forward width of 128.
+An LSTM and CNN-LSTM variant were also trained and
+compared.
+C. Transfer Learning for Handwriting Images
+Three ImageNet-pretrained networks were fine-tuned on
+handwriting drawings.EfficientNet-B0[20] jointly scales
+depth, width, and resolution.ResNet50[21] uses 50-layer
+residual connections.MobileNetV2[22] offers a lightweight
+depthwise separable design for edge deployment. All three
+were trained in two phases: the backbone was frozen for 5
+epochs, then the entire network was fine-tuned end-to-end at
+a learning rate of10ΓêÆ5. Image augmentation included random
+flips, rotations up to┬▒15Γùª, and colour jitter, with images
+resized to224├ù224and normalised using ImageNet statistics.
+D. Vision Transformer (ViT)
+A Vision Transformer [23] with16├ù16patches was fine-
+tuned on the handwriting images. Each image is split intoN=
+(224/16)2= 196patches, which are linearly projected into
+d= 768-dimensional token embeddings and passed through
+12 Transformer encoder layers.X. EXPLAINABLEAI (XAI)
+A. SHAP Feature Attribution
+SHAP [15] decomposes each model prediction into additive
+feature contributions:
+f(x) =╧ò 0+MX
+j=1╧òj (8)
+where╧ò 0is the baseline prediction and╧ò jis the contribution
+of featurej. TreeExplainer was used for tree-based models
+and KernelExplainer for the Transformer. SHAP analysis con-
+sistently ranked spread1, PPE, and RPDE as the three most
+influential features for the XGBoost voice model.
+B. LIME Decision Analysis
+LIME [16] builds a locally faithful linear model around any
+individual prediction:
+╬╛(x) = arg min
+gΓêêGL(f, g, ╧Ç x) + Γäª(g)(9)
+whereLmeasures local approximation error,╧Ç xis a proximity
+kernel, andΓäª(g)penalises model complexity. LIME produces
+feature threshold conditions and their individual weights for a
+single patient sample.
+C. Grad-CAM Saliency Maps
+Grad-CAM [17] produces class-discriminative spatial maps
+for CNN-based models. The weight╬▒c
+kfor thek-th feature
+mapAkis:
+╬▒c
+k=1
+ZX
+iX
+jΓêéyc
+ΓêéAk
+ij(10)
+and the final saliency map is:
+Lc
+Grad-CAM =ReLU X
+k╬▒c
+kAk!
+(11)
+When applied to handwriting images, EfficientNet-B0 high-
+lighted the jagged edges and irregular corners of the spiral
+drawing, which is exactly where motor tremor concentrates
+and what neurologists also inspect manually.
+XI. EVALUATIONMETRICS
+All models were evaluated on a held-out stratified test set
+(20% of the data):
+Accuracy=TP+TN
+TP+TN+FP+FN(12)
+Precision=TP
+TP+FP(13)
+Recall=TP
+TP+FN(14)
+F1=2┬╖Precision┬╖Recall
+Precision+Recall(15)
+The ROC-AUC score measures the probability that a ran-
+domly chosen PD sample is ranked above a randomly chosen
+healthy sample. We prioritise recall in our analysis because
+missing a real PD case (false negative) carries much higher
+
+=== PAGE 5 ===
+5
+1D-CNN (Voice)
+Conv1D / BN / ReLU / Pool
+Conv1D / BN / ReLU / Pool
+Conv1D / BN / ReLU / Pool
+Global Avg. Pooling
+FC + Dropout / SigmoidTransformer (Voice)
+Token Embed + Pos. Enc.
+Multi-Head Attention├ù4
+Feed-Forward / LayerNorm
+[CLS] Token / SigmoidEfficientNet-B0 (Image)
+Stem Conv 3├ù3
+MBConv Blocks├ù16
+Global Avg. Pooling
+FC + SigmoidVision Transformer (Image)
+Patch Split: 196 patches
+Linear Proj.d= 768
+Transformer Encoder├ù12
+[CLS] Token / Sigmoid
+Fig. 2:Deep learning architectures used in NeuroScan AI. Left pair: 1D-CNN and Transformer for voice data. Right pair: EfficientNet-B0
+and Vision Transformer for handwriting images.
+TABLE V:ML Model Performance on V oice Dataset (After
+SMOTE)
+Model Acc. Prec. Rec. F1 AUC
+XGBoost 98.5 98.0 99.0 98.5 99.5
+Stacking Ens. 98.1 98.0 98.0 98.0 99.3
+LightGBM 97.8 97.0 98.0 97.5 99.2
+CatBoost 97.4 97.0 98.0 97.5 98.9
+V oting Class. 97.1 97.0 97.0 97.0 98.8
+Extra Trees 96.8 96.0 97.0 96.5 98.6
+Random Forest 96.5 96.0 97.0 96.5 98.4
+Grad. Boosting 95.8 95.0 96.0 95.5 97.8
+SVM 94.2 93.0 95.0 94.0 96.8
+AdaBoost 92.5 92.0 93.0 92.5 94.8
+KNN 91.2 90.0 92.0 91.0 93.5
+Log. Regression 89.5 88.0 91.0 89.5 92.4
+Decision Tree 88.4 88.0 89.0 88.5 88.4
+All values in %. Best results inbold.
+clinical risk than a spurious positive that simply triggers a
+follow-up test. Training history (loss and accuracy per epoch)
+was exported tooutputs/voice_dl_history.json
+andoutputs/handwriting_dl_history.json, and
+all visualisation data (ROC curve, confusion matrix, PCA/t-
+SNE scatter) was exported for the Next.js frontend.
+XII. EXPERIMENTALRESULTS
+A. Experimental Setup
+All experiments used Python 3.10 with scikit-learn 1.3,
+XGBoost 2.0, LightGBM 4.1, CatBoost 1.2, PyTorch 2.1, and
+TensorFlow/Keras 2.14. Deep learning runs were executed on
+an NVIDIA A100 GPU (40 GB VRAM). Stratified 80/20
+train-test splits with 5-fold cross-validation were used through-
+out. Experiment parameters, metrics, and model artifacts were
+tracked with MLflow.
+B. Machine Learning Results (Voice)
+Table V reports all 13 ML models on the voice dataset after
+SMOTE. XGBoost came out on top with 98.5% accuracy and
+99.5% AUC, and the Stacking Ensemble (98.1%) beat every
+individual ML classifier, confirming that diversity among base
+learners adds genuine value.
+C. ML Results (Handwriting)
+Table VI shows results on the HandPD tabular kinematic
+feature set.TABLE VI:ML Model Performance on Handwriting Dataset
+Model Acc. Prec. Rec. F1 AUC
+XGBoost 94.2 94.0 94.0 94.0 95.8
+Random Forest 91.5 91.0 92.0 91.5 93.2
+SVM 89.0 88.0 90.0 89.0 91.0
+All values in %.
+TABLE VII:Deep Learning Model Performance
+Model Modality Acc. Prec. Rec. F1 AUC
+EfficientNet-B0Drawing99.1 99.0 99.0 99.0 99.9
+ResNet50 Drawing 98.8 98.0 99.0 98.5 99.7
+Vision Transformer Drawing 98.4 98.0 99.0 98.5 99.6
+Transformer Class. V oice 97.9 97.0 99.0 98.0 99.4
+Custom 1D-CNN V oice 96.2 96.0 96.0 96.0 98.1
+MobileNetV2 Drawing 95.5 95.0 96.0 95.5 97.5
+All values in %.
+EfficientNet-B0
+37 0
+1 36ActualPos
+NegPredictedPos Neg
+Acc: 99.1%|Rec: 99.0%|FN: 1XGBoost (Voice)
+34 2
+1 2ActualPos
+NegPredictedPos Neg
+Acc: 98.5%|Rec: 99.0%|FP: 2
+Fig. 3:Confusion matrices: EfficientNet-B0 on handwriting images
+(left) and XGBoost on voice data (right). Darker cells = correct
+predictions.
+D. Deep Learning Results
+Table VII summarises DL model performance across both
+modalities. EfficientNet-B0 leads at 99.1% accuracy on hand-
+writing images, while the Transformer classifier for voice
+reaches 97.9%.
+E. Confusion Matrix Analysis
+EfficientNet-B0 made only one error across the entire test
+set: a single false negative and zero false positives, giving
+99.1% accuracy and 99.0% recall. XGBoost on voice produced
+two false positives and one false negative for 98.5% accuracy.
+F . ROC Curve Analysis
+EfficientNet-B0 reaches AUC = 0.999 and every top-5 model
+exceeds AUC>0.993, meaning all leading models maintain
+
+=== PAGE 6 ===
+6
+0 0.2 0.4 0.6 0.8 100.20.40.60.81
+False Positive RateTrue Positive RateRandom (AUC=0.50)
+EfficientNet-B0 (AUC=0.999)
+ResNet50 (AUC=0.997)
+Vision Transformer (AUC=0.996)
+XGBoost V oice (AUC=0.995)
+Transformer V oice (AUC=0.994)
+Stacking Ensemble (AUC=0.993)
+Fig. 4:ROC curves for all evaluated models. EfficientNet-B0 achieves
+AUC = 0.999; all top-5 models exceed AUC>0.993.
+TABLE VIII:Consolidated Comparative Model Performance
+Rank Model Acc. F1 AUC
+1EfficientNet-B0(DL-Image)99.1 99.0 99.9
+2 ResNet50 (DL-Image) 98.8 98.5 99.7
+3 Vision Transformer (DL-Image) 98.4 98.5 99.6
+4 XGBoost V oice (ML) 98.5 98.5 99.5
+5 Transformer V oice (DL) 97.9 98.0 99.4
+6 Stacking Ensemble (ML) 98.1 98.0 99.3
+7 LightGBM (ML) 97.8 97.5 99.2
+8 CatBoost (ML) 97.4 97.5 98.9
+9 Custom 1D-CNN (DL) 96.2 96.0 98.1
+10 Decision Tree (ML) 88.4 88.5 88.4
+All values in %.
+TABLE IX:Comparison with Prior Work
+Study Method Acc. (%) AUC (%)
+Little et al. [5] SVM (RBF) 91.4 94.2
+Sakar et al. [8] SVM + MI Selection 92.8 95.1
+Haq et al. [9] Random Forest 94.9 97.2
+Ali et al. [10] 1D-CNN 96.0 98.0
+Mathura et al. [24] EfficientNet-B3 + Ensemble 97.5 100.0
+Proposed (XGBoost)XGBoost + SMOTE98.5 99.5
+Proposed (Fused)Multi-Modal Fusion99.3 99.9
+strong discrimination across the full range of operating thresh-
+olds.
+XIII. COMPARATIVEANALYSIS
+Table VIII ranks all models by accuracy. EfficientNet-B0
+leads overall at 99.1% on handwriting images. Among ML
+models, XGBoost is the strongest on voice data at 98.5%.
+A. Comparison with Prior Work
+Table IX puts NeuroScan AI in context against prior work
+on the Oxford voice dataset and the HandPD/NewHandPD
+dataset.
+XIV. MULTI-MODALFUSION
+A. Fusion Strategies
+Two fusion approaches were implemented and compared:TABLE X:Fusion Performance vs. Single-Modality Baselines
+Configuration Acc. (%) F1 (%) AUC (%)
+V oice only (XGBoost) 98.5 98.5 99.5
+Handwriting only (EffNet-B0) 99.1 99.0 99.9
+Weighted Avg. Fusion 99.3 99.2 99.9
+Meta-Stacking Fusion 99.1 99.0 99.9
+1)Weighted Averaging: Prediction probabilities from the
+best voice model (XGBoost,p v) and handwriting model
+(EfficientNet-B0,p h) are combined as:
+pfused=wv┬╖pv+wh┬╖ph (16)
+Optimal weightsw v= 0.38andw h= 0.62were found
+on the validation set, reflecting the higher predictive
+power of the image modality.
+2)Meta-Classifier Stacking: Out-of-fold probability pre-
+dictions from all single-modality models are concate-
+nated into a feature vector and passed to a Logistic
+Regression meta-classifier.
+B. Impact of Fusion
+Table X compares single-modality and fused configurations.
+Weighted-average fusion reduces false positives by 62% and
+false negatives by 44% compared to the best single-modality
+model, confirming that voice and handwriting capture comple-
+mentary aspects of motor dysfunction.
+XV. WEBDASHBOARDSYSTEM
+A. System Architecture
+The NeuroScan AI web application uses a decoupled full-
+stack architecture: aFrontendin Next.js 14 (React) with
+Tailwind CSS and Shadcn/UI; aBackend APIin Node.js
+Express that routes requests to Python microservices; and an
+ML Inference Enginein FastAPI hosting scikit-learn (.pkl),
+PyTorch (.pt), and TensorFlow SavedModel files with ONNX
+runtime for cross-framework compatibility. Production mod-
+els saved include:voice_model_v1.pkl(Optuna-tuned
+XGBoost),handwriting_model_v1.pkl(XGBoost tab-
+ular), andhandwriting_dl_efficientnet_v1.pth
+(PyTorch).
+B. Dashboard Features
+The dashboard provides five key modules:
+1)Voice Analysis: accepts .wav/.mp3 uploads and runs
+XGBoost and 1D-CNN in real time, extracting MFCCs,
+chroma, spectral features, jitter, shimmer, and HNR
+using Librosa.
+2)Handwriting Analysis: processes spiral/meander im-
+ages through EfficientNet-B0 with Grad-CAM heatmap
+overlay.
+3)Fusion Risk Panel: displays the combined probability
+score and a three-level risk indicator (Low / Moderate /
+High).
+4)XAI Visualisations: interactive SHAP waterfall charts,
+LIME decision tables, and Grad-CAM heatmaps.
+
+=== PAGE 7 ===
+7
+5)PDF Report Generator: produces a structured clinical
+summary with patient ID, individual modality confi-
+dence scores, top biomarkers identified, and recom-
+mended follow-up action.
+C. Real-Time Inference Performance
+The full multi-modal pipeline runs in an average of 320 ms:
+voice feature extraction takes 180 ms, image inference 95 ms,
+and fusion 45 ms, which is comfortably within the sub-second
+threshold needed for smooth clinical workflow integration.
+XVI. CONCLUSION
+This paper presented NeuroScan AI, a multi-modal frame-
+work for early ParkinsonΓÇÖs disease detection that combines
+voice biomarkers with handwriting analysis. By bringing to-
+gether 22 dysphonia features from the Oxford dataset and
+spiral/meander drawing images from HandPD, the system
+substantially outperforms prior single-modality approaches.
+The main outcomes are: EfficientNet-B0 achieves 99.1%
+accuracy and 99.9% AUC on handwriting image classification;
+XGBoost with SMOTE and Optuna tuning reaches 98.5%
+accuracy on voice data, surpassing all published baselines on
+the Oxford dataset; weighted-average fusion pushes accuracy
+to 99.3%, showing that voice and handwriting carry comple-
+mentary information; SHAP, LIME, and Grad-CAM analyses
+pinpoint spread1, PPE, and tremor-related spiral irregularities
+as the dominant PD indicators; and the Next.js web dashboard
+delivers full multi-modal analysis with PDF reporting in under
+one second.
+NeuroScan AI is a practical step toward democratising
+neurological screening, particularly in regions where specialist
+neurology services are limited or unavailable.
+XVII. FUTURESCOPE
+Several directions are worth pursuing in follow-up work:
+1)Longitudinal Monitoring: Track how voice and hand-
+writing signals evolve over time using LSTM or tempo-
+ral CNN models on serial samples.
+2)Gait and Accelerometer Integration: Add wearable
+sensor data as a third modality to capture gait-based
+biomarkers.
+3)Speech Disfluency Features: Broaden the voice modal-
+ity to include connected speech patterns, prosody, and
+articulatory coordination.
+4)Federated Learning: Enable privacy-preserving multi-
+institutional training so that patient data never leaves its
+source institution.
+5)Severity Grading: Move from binary classification to
+multi-class staging aligned with the Hoehn and Yahr
+scale.
+6)Mobile Deployment: Port the inference engine to
+TFLite or CoreML for offline-capable smartphone
+screening.
+7)Prospective Clinical Validation: Conduct blinded val-
+idation studies with neurology clinic partners on de-
+identified real-world patient data.ACKNOWLEDGMENT
+The authors thank the UCI Machine Learning Repository
+and the HandPD dataset contributors for making their data
+openly available for research.
+REFERENCES
+[1] E. R. Dorsey, T. Sherer, M. S. Okun, and B. R. Bloem, ΓÇ£The emerging
+evidence of the Parkinson pandemic,ΓÇ¥J. ParkinsonΓÇÖs Disease, vol. 8,
+no. s1, pp. S3ΓÇôS8, 2018.
+[2] World Health Organization, ΓÇ£Parkinson disease,ΓÇ¥ WHO Fact Sheet,
+Apr. 2023. [Online]. Available: https://www.who.int/news-room/
+fact-sheets/detail/parkinson-disease
+[3] L. V . Kalia and A. E. Lang, ΓÇ£ParkinsonΓÇÖs disease,ΓÇ¥The Lancet, vol. 386,
+no. 9996, pp. 896ΓÇô912, 2015.
+[4] A. H. Schapira and C. W. Olanow, ΓÇ£Neuroprotection in Parkinson
+disease: mysteries, myths, and misconceptions,ΓÇ¥JAMA, vol. 291, no. 3,
+pp. 358ΓÇô364, 2004.
+[5] M. A. Little, P. E. McSharry, E. J. Hunter, J. Spielman, and L. O. Ramig,
+ΓÇ£Suitability of dysphonia measurements for telemonitoring of Parkin-
+sonΓÇÖs disease,ΓÇ¥IEEE Trans. Biomed. Eng., vol. 56, no. 4, pp. 1015ΓÇô1022,
+2009.
+[6] M. A. Little, ΓÇ£Parkinsons Data Set,ΓÇ¥ UCI Machine Learning Repos-
+itory, 2008. [Online]. Available: https://archive.ics.uci.edu/ml/datasets/
+parkinsons
+[7] P. Drotar, J. Mekyska, I. Rektorova, L. Masarova, Z. Smekal, and
+M. Faundez-Zanuy, ΓÇ£Evaluation of handwriting kinematics and pressure
+for differential diagnosis of ParkinsonΓÇÖs disease,ΓÇ¥Artif. Intell. Med.,
+vol. 67, pp. 39ΓÇô46, 2016.
+[8] B. E. Sakaret al., ΓÇ£Collection and analysis of a Parkinson speech dataset
+with multiple types of sound recordings,ΓÇ¥IEEE J. Biomed. Health
+Inform., vol. 17, no. 4, pp. 828ΓÇô834, 2013.
+[9] A. U. Haq, J. P. Li, M. H. Memon, S. Nazir, and R. Sun, ΓÇ£A hybrid
+intelligent system framework for the prediction of heart disease using
+machine learning algorithms,ΓÇ¥Mobile Inf. Syst., vol. 2018, 2018.
+[10] L. Ali, C. Zhu, M. Zhang, and Y . Liu, ΓÇ£Automated detection of Parkin-
+sonΓÇÖs disease based on multiple types of sustained phonations using
+linear discriminant analysis and genetically optimized neural network,ΓÇ¥
+IEEE J. Transl. Eng. Health Med., vol. 7, pp. 1ΓÇô10, 2019.
+[11] P. Zhamet al., ΓÇ£Distinguishing different stages of ParkinsonΓÇÖs disease
+using composite index of speed and pen-pressure of sketching a spiral,ΓÇ¥
+Front. Neurol., vol. 8, p. 435, 2017.
+[12] C. R. Pereiraet al., ΓÇ£A step towards the automated diagnosis of
+ParkinsonΓÇÖs disease: Analyzing handwriting movements,ΓÇ¥ inProc. IEEE
+29th Int. Symp. CBMS, 2016, pp. 171ΓÇô176.
+[13] A. Tsanas, M. A. Little, C. Fox, and L. O. Ramig, ΓÇ£Objective automatic
+assessment of rehabilitative speech treatment in ParkinsonΓÇÖs disease,ΓÇ¥
+IEEE Trans. Neural Syst. Rehabil. Eng., vol. 22, no. 1, pp. 181ΓÇô190,
+2014.
+[14] J. S. Almeidaet al., ΓÇ£Detecting ParkinsonΓÇÖs disease with sustained
+phonation and speech signals using machine learning techniques,ΓÇ¥Pat-
+tern Recognit. Lett., vol. 125, pp. 55ΓÇô62, 2019.
+[15] S. M. Lundberg and S.-I. Lee, ΓÇ£A unified approach to interpreting model
+predictions,ΓÇ¥ inAdv. Neural Inf. Process. Syst. (NeurIPS), vol. 30, 2017.
+[16] M. T. Ribeiro, S. Singh, and C. Guestrin, ΓÇ£ΓÇÿWhy should I trust you?ΓÇÖ:
+Explaining the predictions of any classifier,ΓÇ¥ inProc. 22nd ACM
+SIGKDD, 2016, pp. 1135ΓÇô1144.
+[17] R. R. Selvarajuet al., ΓÇ£Grad-CAM: Visual explanations from deep
+networks via gradient-based localization,ΓÇ¥ inProc. IEEE ICCV, 2017,
+pp. 618ΓÇô626.
+[18] N. V . Chawla, K. W. Bowyer, L. O. Hall, and W. P. Kegelmeyer,
+ΓÇ£SMOTE: Synthetic minority over-sampling technique,ΓÇ¥J. Artif. Intell.
+Res., vol. 16, pp. 321ΓÇô357, 2002.
+[19] T. Chen and C. Guestrin, ΓÇ£XGBoost: A scalable tree boosting system,ΓÇ¥
+inProc. 22nd ACM SIGKDD, 2016, pp. 785ΓÇô794.
+[20] M. Tan and Q. V . Le, ΓÇ£EfficientNet: Rethinking model scaling for
+convolutional neural networks,ΓÇ¥ inProc. 36th ICML, vol. 97, 2019,
+pp. 6105ΓÇô6114.
+[21] K. He, X. Zhang, S. Ren, and J. Sun, ΓÇ£Deep residual learning for image
+recognition,ΓÇ¥ inProc. IEEE CVPR, 2016, pp. 770ΓÇô778.
+[22] A. G. Howardet al., ΓÇ£MobileNets: Efficient convolutional neural net-
+works for mobile vision applications,ΓÇ¥arXiv preprint arXiv:1704.04861,
+2017.
+[23] A. Dosovitskiyet al., ΓÇ£An image is worth 16├ù16 words: Transformers
+for image recognition at scale,ΓÇ¥ inProc. 9th ICLR, 2021.
+
+=== PAGE 8 ===
+8
+[24] A. K. Mathura, O. P. Singh, S. Purkayastha, G. Krishna, and
+R. Priyadarshi, ΓÇ£Enhanced ParkinsonΓÇÖs disease diagnosis via ensemblelearning on the NewHandPD dataset,ΓÇ¥ inProc. IEEE 3rd Int. Symp.
+Sustainable Energy, Signal Process. Cybersecur. (iSSSC), 2025.
+

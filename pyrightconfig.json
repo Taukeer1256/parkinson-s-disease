@@ -1,0 +1,14 @@
+{
+  "pythonVersion": "3.12",
+  "include": [
+    "backend",
+    "notebooks"
+  ],
+  "extraPaths": [
+    "backend"
+  ],
+  "reportMissingImports": "warning",
+  "reportMissingModuleSource": "none",
+  "venvPath": ".",
+  "useLibraryCodeForTypes": true
+}

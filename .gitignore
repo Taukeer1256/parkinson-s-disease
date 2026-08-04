@@ -1,0 +1,56 @@
+# ─── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+venv/
+.venv/
+env/
+.env
+*.env
+
+# ─── Jupyter ──────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── ML Artifacts ─────────────────────────────────────────────
+# models/*.pkl
+# models/*.h5
+# models/*.onnx
+mlflow.db
+mlruns/
+
+# ─── Data ─────────────────────────────────────────────────────
+uploads/
+outputs/
+logs/
+
+# ─── Node / Next.js ───────────────────────────────────────────
+node_modules/
+.next/
+out/
+frontend/.env.local
+frontend/.env.production
+
+# ─── Docker ───────────────────────────────────────────────────
+postgres_data/
+
+# ─── OS ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── IDE ──────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.suo
+*.user
+
+# ─── Misc ─────────────────────────────────────────────────────
+*.log
+*.tmp
+*.bak
